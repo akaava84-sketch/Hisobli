@@ -349,8 +349,14 @@ export function useGlobalBoss(params: {
     setStatus('connecting');
     try {
       const st = await fetchAgentStatusApi();
+      if (!st.serverReachable) {
+        throw new Error('Agentlar serveriga ulanib bo‘lmadi.');
+      }
       if (!st.geminiConfigured) {
         throw new Error('GEMINI_API_KEY sozlanmagan.');
+      }
+      if (!st.liveSocket) {
+        throw new Error('Jonli qo‘ng‘iroq bu serverda mavjud emas. Agentlar bo‘limida yozib yoki ovozli xabar bilan gaplashing.');
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({

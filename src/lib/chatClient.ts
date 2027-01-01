@@ -497,17 +497,28 @@ export interface RoundtableResult {
   presentation: PresentationDeck | null;
 }
 
-export async function fetchAgentStatusApi(): Promise<{ geminiConfigured: boolean }> {
+export async function fetchAgentStatusApi(): Promise<{
+  geminiConfigured: boolean;
+  liveSocket: boolean;
+  serverReachable: boolean;
+}> {
   try {
     const res = await fetch('/api/agents/status', {
       method: 'GET',
       headers: { 'X-Requested-With': 'Daftarim' },
     });
-    if (!res.ok) return { geminiConfigured: true };
-    const data = (await res.json()) as { geminiConfigured?: boolean };
-    return { geminiConfigured: Boolean(data.geminiConfigured) };
+    const isJson = (res.headers.get('content-type') || '').includes('application/json');
+    if (!res.ok || !isJson) {
+      return { geminiConfigured: false, liveSocket: false, serverReachable: false };
+    }
+    const data = (await res.json()) as { geminiConfigured?: boolean; liveSocket?: boolean };
+    return {
+      geminiConfigured: Boolean(data.geminiConfigured),
+      liveSocket: data.liveSocket !== false,
+      serverReachable: true,
+    };
   } catch {
-    return { geminiConfigured: true };
+    return { geminiConfigured: false, liveSocket: false, serverReachable: false };
   }
 }
 

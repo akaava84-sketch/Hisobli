@@ -1090,6 +1090,21 @@ export function AgentsView({
     try {
       const status = await fetchAgentStatusApi();
       setGeminiReady(status.geminiConfigured);
+      if (!status.serverReachable) {
+        const msg = 'Agentlar serveriga ulanib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.';
+        setLiveError(msg);
+        onNotify(msg);
+        setLiveConnecting(false);
+        return;
+      }
+      if (status.geminiConfigured && !status.liveSocket) {
+        const msg =
+          'Uzluksiz jonli qo‘ng‘iroq bu serverda mavjud emas. Agentlar bilan pastdagi mikrofon tugmasi yoki yozish orqali gaplashing.';
+        setLiveError(msg);
+        onNotify(msg);
+        setLiveConnecting(false);
+        return;
+      }
       if (!status.geminiConfigured) {
         const msg =
           'Jonli AI agentlar ishlashi uchun GEMINI_API_KEY sozlanmagan. AI Studio Settings > Secrets bo‘limida GEMINI_API_KEY ni qo‘shing va sahifani yangilang.';

@@ -1196,6 +1196,8 @@ app.get('/api/agents/status', (_req, res) => {
   res.json({
     geminiConfigured: Boolean(process.env['GEMINI_API_KEY']?.trim()),
     micFrameReady: true,
+    // Serverless functions cannot hold the /api/agents/live WebSocket open.
+    liveSocket: !process.env['VERCEL'],
   });
 });
 
@@ -2646,4 +2648,9 @@ async function startServer() {
   });
 }
 
-void startServer();
+// On Vercel the app is served by the api/index.ts function instead of a long-lived listener.
+if (!process.env['VERCEL']) {
+  void startServer();
+}
+
+export default app;
