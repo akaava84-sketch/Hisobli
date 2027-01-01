@@ -70,7 +70,7 @@ async function checkWorkspaceAccess(
   return false;
 }
 
-dotenv.config();
+dotenv.config({ path: ['.env.local', '.env.development.local', '.env'], quiet: true });
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
