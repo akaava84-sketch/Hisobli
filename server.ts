@@ -1951,10 +1951,10 @@ function attachLiveAgentsWebSocket(server: http.Server) {
             activeSpeaker = liveMode;
           }
           const voiceByMode: Record<string, string> = {
-            boss: 'Charon',
+            boss: 'Algenib',
             ops: 'Puck',
             stats: 'Zephyr',
-            tasks: 'Fenrir',
+            tasks: 'Enceladus',
           };
           const voiceName = voiceByMode[liveMode] || 'Puck';
 

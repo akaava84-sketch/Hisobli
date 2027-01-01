@@ -15,7 +15,7 @@ export const AGENT_PERSONAS: Record<
   boss: {
     name: 'Boshliq',
     role: 'Agentlar boshlig‘i',
-    voice: 'Charon',
+    voice: 'Algenib',
     accent: '#f43f5e',
     style: 'Very deep, slow, commanding mature older male CEO voice (strong low bass tone) speaking sharp, authoritative, natural Uzbek giving clear assignments to Aziz, Malika, and Javohir',
   },
@@ -36,9 +36,9 @@ export const AGENT_PERSONAS: Record<
   tasks: {
     name: 'Javohir',
     role: 'Vazifa va taqdimot',
-    voice: 'Fenrir',
+    voice: 'Enceladus',
     accent: '#f59e0b',
-    style: 'Calm, steady, grounded, practical mid-baritone male operations manager voice speaking measured, reliable, natural Uzbek',
+    style: 'Soft, calm, breathy, unhurried male voice with a quiet thoughtful tone speaking measured, reliable, natural Uzbek',
   },
 };
 
@@ -1387,10 +1387,10 @@ export async function synthesizeRoundtableSpeech(
   try {
     // Always synthesize each speaker turn explicitly with gemini-3.8-flash-lite-tts
     // using the 4 guaranteed distinct voices:
-    //   boss (Boshliq)  -> Charon (deep authoritative male)
+    //   boss (Boshliq)  -> Algenib (low, gravelly authoritative male)
     //   ops (Aziz)      -> Puck   (bright energetic young male)
     //   stats (Malika)  -> Zephyr (sweet, gentle, melodic young female)
-    //   tasks (Javohir) -> Fenrir (clear, steady mid-baritone male)
+    //   tasks (Javohir) -> Enceladus (soft, calm, breathy male)
     // This guarantees Javohir & ALL 4 agents ALWAYS speak reliably in both
     // single-turn and 4-speaker team briefings without dual-speaker limits!
     if (cleanTurns.length === 1) {

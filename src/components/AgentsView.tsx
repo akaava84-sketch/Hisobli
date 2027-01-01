@@ -109,6 +109,7 @@ import {
   searchAllBusinessRecords,
 } from '../lib/agentActions';
 import { acquireLiveSession, releaseLiveSession } from '../lib/liveSessionGuard';
+import { beginSpeech, isCurrentSpeech, playExclusive, stopAllSpeech } from '../lib/speechPlayer';
 import {
   buildLiveStatsDeck,
   exportCsvReport,
@@ -363,13 +364,14 @@ function PresentationPlayer({
 
   const speakSlide = async () => {
     if (!slide?.narration) return;
+    const token = beginSpeech();
     try {
       const { audioBase64, mimeType } = await synthesizeRoundtableTtsApi([
         { speaker: 'stats', text: slide.narration },
       ]);
-      const audio = new Audio(`data:${mimeType};base64,${audioBase64}`);
-      await audio.play();
+      await playExclusive(new Audio(`data:${mimeType};base64,${audioBase64}`), token);
     } catch {
+      if (!isCurrentSpeech(token)) return;
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(slide.narration);
@@ -794,10 +796,8 @@ export function AgentsView({
   }, [msgs.length, liveEntries.length, tab]);
 
   const stopTtsPlayback = () => {
-    if (ttsAudioRef.current) {
-      ttsAudioRef.current.pause();
-      ttsAudioRef.current = null;
-    }
+    stopAllSpeech();
+    ttsAudioRef.current = null;
     setTtsPlayingId(null);
   };
 
@@ -990,10 +990,12 @@ export function AgentsView({
       return;
     }
     stopTtsPlayback();
+    const token = beginSpeech();
     setTtsLoadingId(entryId);
     setLiveError(null);
     try {
       const { audioBase64, mimeType } = await synthesizeRoundtableTtsApi(turns);
+      if (!isCurrentSpeech(token)) return;
       const audio = new Audio(`data:${mimeType};base64,${audioBase64}`);
       ttsAudioRef.current = audio;
       setTtsPlayingId(entryId);
@@ -1009,8 +1011,9 @@ export function AgentsView({
         setLiveStatus((cur) => (cur === 'speaking' ? (liveConnected ? 'listening' : 'idle') : cur));
         onNotify('Ovozni ijro etib bo‘lmadi.');
       };
-      await audio.play();
+      await playExclusive(audio, token);
     } catch (err) {
+      if (!isCurrentSpeech(token)) return;
       const errName = (err as { name?: string })?.name || '';
       if (errName === 'NotAllowedError') {
         setTtsPlayingId(null);
@@ -1023,7 +1026,7 @@ export function AgentsView({
       onNotify(msg);
       setTtsPlayingId(null);
     } finally {
-      setTtsLoadingId(null);
+      setTtsLoadingId((cur) => (cur === entryId ? null : cur));
     }
   };
 
