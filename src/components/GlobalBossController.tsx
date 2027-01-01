@@ -18,6 +18,7 @@ import {
   searchAllBusinessRecords,
 } from '../lib/agentActions';
 import { acquireLiveSession, releaseLiveSession } from '../lib/liveSessionGuard';
+import { beginSpeech, isCurrentSpeech, playExclusive, stopAllSpeech } from '../lib/speechPlayer';
 import {
   fetchAgentStatusApi,
   fetchTeamBriefingApi,
@@ -198,7 +199,7 @@ export function useGlobalBoss(params: {
 
   const stopBriefingAudio = useCallback(() => {
     if (ttsAudioRef.current) {
-      ttsAudioRef.current.pause();
+      stopAllSpeech();
       ttsAudioRef.current = null;
     }
     setTtsPlaying(false);
@@ -349,8 +350,14 @@ export function useGlobalBoss(params: {
     setStatus('connecting');
     try {
       const st = await fetchAgentStatusApi();
+      if (!st.serverReachable) {
+        throw new Error('Agentlar serveriga ulanib bo‘lmadi.');
+      }
       if (!st.geminiConfigured) {
         throw new Error('GEMINI_API_KEY sozlanmagan.');
+      }
+      if (!st.liveSocket) {
+        throw new Error('Jonli qo‘ng‘iroq bu serverda mavjud emas. Agentlar bo‘limida yozib yoki ovozli xabar bilan gaplashing.');
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -738,6 +745,7 @@ export function useGlobalBoss(params: {
     }
     if (!briefing) return;
     stopBriefingAudio();
+    const token = beginSpeech();
     setTtsBusy(true);
     try {
       const turns: Array<{ speaker: AgentKind; text: string }> =
@@ -745,6 +753,7 @@ export function useGlobalBoss(params: {
           ? briefing.dialogue.slice(0, 6).map((d) => ({ speaker: d.speaker, text: d.text }))
           : [{ speaker: 'boss', text: briefing.readySummary || briefing.headline }];
       const { audioBase64, mimeType } = await synthesizeRoundtableTtsApi(turns);
+      if (!isCurrentSpeech(token)) return;
       const audio = new Audio(`data:${mimeType};base64,${audioBase64}`);
       ttsAudioRef.current = audio;
       setTtsPlaying(true);
@@ -756,8 +765,9 @@ export function useGlobalBoss(params: {
         if (ttsAudioRef.current === audio) ttsAudioRef.current = null;
         setTtsPlaying(false);
       };
-      await audio.play();
+      await playExclusive(audio, token);
     } catch (err) {
+      if (!isCurrentSpeech(token)) return;
       setTtsPlaying(false);
       onNotifyRef.current(err instanceof Error ? err.message : 'Ovoz yaratib bo‘lmadi.');
     } finally {

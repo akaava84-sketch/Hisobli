@@ -70,7 +70,7 @@ async function checkWorkspaceAccess(
   return false;
 }
 
-dotenv.config();
+dotenv.config({ path: ['.env.local', '.env.development.local', '.env'], quiet: true });
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -1196,6 +1196,8 @@ app.get('/api/agents/status', (_req, res) => {
   res.json({
     geminiConfigured: Boolean(process.env['GEMINI_API_KEY']?.trim()),
     micFrameReady: true,
+    // Serverless functions cannot hold the /api/agents/live WebSocket open.
+    liveSocket: !process.env['VERCEL'],
   });
 });
 
@@ -1949,10 +1951,10 @@ function attachLiveAgentsWebSocket(server: http.Server) {
             activeSpeaker = liveMode;
           }
           const voiceByMode: Record<string, string> = {
-            boss: 'Charon',
+            boss: 'Algenib',
             ops: 'Puck',
             stats: 'Zephyr',
-            tasks: 'Fenrir',
+            tasks: 'Enceladus',
           };
           const voiceName = voiceByMode[liveMode] || 'Puck';
 
@@ -2646,4 +2648,9 @@ async function startServer() {
   });
 }
 
-void startServer();
+// On Vercel the app is served by the api/index.ts function instead of a long-lived listener.
+if (!process.env['VERCEL']) {
+  void startServer();
+}
+
+export default app;
